@@ -1,8 +1,41 @@
-// npm start -> runs the Prism bot (the website lives inside it). Ctrl+C stops it.
+
 const { spawn } = require('child_process');
-const fs = require('fs');
 const path = require('path');
-if (!fs.existsSync(path.join(__dirname, '.env'))) { console.log('[start] No .env found next to package.json - copy .env.example to .env and fill it in.'); process.exit(1); }
-const p = spawn(process.execPath, [path.join(__dirname, 'src', 'index.js')], { stdio: 'inherit', cwd: __dirname });
-p.on('exit', (code) => process.exit(code || 0));
-process.on('SIGINT', () => { p.kill('SIGINT'); setTimeout(() => process.exit(0), 1500); });
+
+try {
+    require('dotenv').config({
+        path: path.join(__dirname, '.env')
+    });
+} catch (error) {
+    console.log('[start] Using Railway environment variables.');
+}
+
+console.log('[start] Starting Prism Customs...');
+
+const bot = spawn(
+    process.execPath,
+    [path.join(__dirname, 'src', 'index.js')],
+    {
+        cwd: __dirname,
+        stdio: 'inherit',
+        env: process.env
+    }
+);
+
+bot.on('error', (error) => {
+    console.error('[start] Failed to start:', error);
+    process.exitCode = 1;
+});
+
+bot.on('exit', (code, signal) => {
+    console.log('[start] Process stopped. Code:', code, 'Signal:', signal);
+    process.exitCode = code ?? 1;
+});
+
+process.on('SIGINT', () => {
+    bot.kill('SIGINT');
+});
+
+process.on('SIGTERM', () => {
+    bot.kill('SIGTERM');
+});
